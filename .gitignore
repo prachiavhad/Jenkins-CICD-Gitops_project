@@ -1,0 +1,34 @@
+# Maven
+target/
+**/target/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+credentials
+credentials.*
+secrets/
+*.pem
+*.key
+kubeconfig
+.kube/
+
+# Terraform local files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+
+# OS files
+.DS_Store
+Thumbs.db
