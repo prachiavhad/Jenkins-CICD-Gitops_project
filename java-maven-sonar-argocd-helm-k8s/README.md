@@ -1,18 +1,18 @@
-# Jenkins CI/CD Pipeline with SonarQube, Docker, Kubernetes & Argo CD
+Jenkins CI/CD Pipeline with SonarQube, Docker, Kubernetes & Argo CD
 
 An end-to-end CI/CD and GitOps implementation that automates building, code analysis, containerization, and deployment of a Java Spring Boot application.
 
-## Project Overview
+Project Overview
 
 This project demonstrates how Jenkins can automate the CI pipeline and how Argo CD can manage Kubernetes deployments using a GitOps workflow.
 
 Whenever the pipeline runs, Jenkins builds and packages the application using Maven, performs static code analysis with SonarQube, builds a Docker image, and pushes it to Docker Hub. It then updates the Kubernetes deployment manifest in GitHub. Argo CD monitors the repository and synchronizes the updated configuration with the Kubernetes cluster.
 
-## Architecture
+Architecture
 
 GitHub → Jenkins → Maven Build & Test → SonarQube Analysis → Docker Build & Push → Update Kubernetes Manifest → Argo CD → Kubernetes Deployment
 
-## Technologies Used
+Technologies Used
 
 - **CI/CD:** Jenkins
 - **Build Tool:** Apache Maven
@@ -24,7 +24,7 @@ GitHub → Jenkins → Maven Build & Test → SonarQube Analysis → Docker Buil
 - **Version Control:** Git & GitHub
 - **Application:** Java, Spring Boot
 
-## Pipeline Workflow
+Pipeline Workflow
 
 1. **Source Code:** Jenkins works with the application source code hosted on GitHub.
 2. **Build and Test:** Maven compiles the application, runs available tests, and packages it into a JAR file.
@@ -33,7 +33,7 @@ GitHub → Jenkins → Maven Build & Test → SonarQube Analysis → Docker Buil
 5. **Manifest Update:** Jenkins updates the image tag in the Kubernetes deployment manifest and pushes the change to GitHub.
 6. **GitOps Deployment:** Argo CD detects the Git change and automatically synchronizes the application with the Kubernetes cluster.
 
-## Repository Structure
+Repository Structure
 
 ```text
 java-maven-sonar-argocd-helm-k8s/
@@ -54,7 +54,7 @@ java-maven-sonar-argocd-helm-k8s/
 └── README.md
 ```
 
-## Deployment Environment
+Deployment Environment
 
 The implementation uses separate environments for CI, code analysis, and Kubernetes GitOps deployment:
 
@@ -63,7 +63,7 @@ The implementation uses separate environments for CI, code analysis, and Kuberne
 - The application is deployed to a Kubernetes cluster running K3s.
 - Argo CD runs separately and monitors the GitHub repository for manifest changes.
 
-## Key Implementation Highlights
+Key Implementation Highlights
 
 - Automated Maven build and packaging through Jenkins.
 - Integrated SonarQube for static code analysis.
@@ -73,7 +73,7 @@ The implementation uses separate environments for CI, code analysis, and Kuberne
 - Kubernetes deployment with two application replicas.
 - Separate CI and Kubernetes deployment environments.
 
-## Learning Outcomes
+Learning Outcomes
 
 This project provided hands-on experience with CI/CD automation, Docker image management, Jenkins pipeline configuration, SonarQube integration, Kubernetes deployments, and GitOps practices using Argo CD.
 
