@@ -6,7 +6,7 @@ This project demonstrates how Continuous Integration and GitOps-based Continuous
 
 ---
 
-## Table of Contents
+# Table of Contents
 
 - [Project Overview](#project-overview)
 - [Project Architecture](#project-architecture)
