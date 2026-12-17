@@ -567,48 +567,6 @@ The SSH access rules should remain restricted to trusted IP addresses.
 
 ---
 
-## Screenshots
-
-Screenshots of the actual implementation will be added to document the pipeline and deployment process.
-
-### 1. Project Architecture
-
-![CI/CD and GitOps Architecture](screenshots/01-architecture.png)
-
-### 2. Jenkins Pipeline
-
-![Jenkins Pipeline](screenshots/02-jenkins-pipeline.png)
-
-### 3. Successful Jenkins Build
-
-![Jenkins Successful Build](screenshots/03-jenkins-success.png)
-
-### 4. SonarQube Dashboard
-
-![SonarQube Dashboard](screenshots/04-sonarqube.png)
-
-### 5. Docker Hub Repository
-
-![Docker Hub Image](screenshots/05-dockerhub.png)
-
-### 6. GitHub Kubernetes Manifest
-
-![GitHub Deployment Manifest](screenshots/06-github-manifest.png)
-
-### 7. Argo CD Application Status
-
-![Argo CD Synced and Healthy](screenshots/07-argocd.png)
-
-### 8. Kubernetes Running Pods
-
-![Kubernetes Pods](screenshots/08-kubernetes-pods.png)
-
-### 9. Live Spring Boot Application
-
-![Live Spring Boot Application](screenshots/09-live-application.png)
-
----
-
 ## Key Implementation Highlights
 
 - Implemented an end-to-end CI/CD pipeline using Jenkins.
