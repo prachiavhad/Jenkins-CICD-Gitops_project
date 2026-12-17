@@ -1,4 +1,4 @@
-Jenkins CI/CD Pipeline with SonarQube, Docker, Kubernetes & Argo CD
+# Jenkins CI/CD Pipeline with SonarQube, Docker, Kubernetes & Argo CD
 
 An end-to-end **CI/CD and GitOps implementation** that automates the building, code analysis, containerization, and deployment of a Java Spring Boot application using Jenkins, SonarQube, Docker, Kubernetes, and Argo CD.
 
@@ -6,7 +6,7 @@ This project demonstrates how DevOps tools work together to automate application
 
 ---
 
-Table of Contents
+## Table of Contents
 
 - [Project Overview](#project-overview)
 - [Architecture](#architecture)
@@ -25,12 +25,15 @@ Table of Contents
 - [Docker Image Publishing](#docker-image-publishing)
 - [Kubernetes Deployment](#kubernetes-deployment)
 - [Argo CD GitOps Deployment](#argo-cd-gitops-deployment)
+- [Screenshots](#screenshots)
 - [Key Implementation Highlights](#key-implementation-highlights)
 - [Troubleshooting](#troubleshooting)
 - [Learning Outcomes](#learning-outcomes)
 - [Acknowledgment](#acknowledgment)
 
-Project Overview
+---
+
+## Project Overview
 
 The main objective of this project is to implement an automated CI/CD pipeline for a Java Spring Boot application and deploy it to a Kubernetes cluster using GitOps principles.
 
@@ -48,12 +51,26 @@ Whenever a Jenkins pipeline is executed:
 
 The workflow reduces manual deployment activities and demonstrates an automated approach to application delivery.
 
-Architecture
+## Architecture
 
 The following diagram represents the complete CI/CD and GitOps workflow.
 
+```mermaid
+flowchart TD
+    A["Developer"] --> B["GitHub Repository"]
+    B --> C["Jenkins Pipeline"]
+    C --> D["Maven Build & Test"]
+    D --> E["SonarQube Code Analysis"]
+    E --> F["Docker Build"]
+    F --> G["Docker Hub"]
+    G --> H["Update Kubernetes Manifest"]
+    H --> I["GitHub GitOps Repository"]
+    I --> J["Argo CD"]
+    J --> K["Kubernetes Cluster (K3s)"]
+    K --> L["Spring Boot Application"]
+```
 
- Architecture Overview
+### Architecture Overview
 
 - **GitHub:** Stores the application source code and Kubernetes manifests.
 - **Jenkins:** Automates the CI pipeline.
@@ -64,7 +81,7 @@ The following diagram represents the complete CI/CD and GitOps workflow.
 - **Argo CD:** Continuously monitors the Git repository and synchronizes Kubernetes resources.
 - **K3s:** Provides the lightweight Kubernetes environment for application deployment.
 
- Technologies Used
+## Technologies Used
 
 | Category | Technology |
 |---|---|
@@ -81,15 +98,15 @@ The following diagram represents the complete CI/CD and GitOps workflow.
 | Cloud Platform | AWS EC2 |
 | Operating System | Ubuntu Linux |
 
-CI/CD Pipeline Workflow
+## CI/CD Pipeline Workflow
 
-1. Source Code Management
+### 1. Source Code Management
 
 The Java Spring Boot application is maintained in GitHub.
 
 Jenkins retrieves the source code from the configured repository during pipeline execution.
 
-2. Build and Test
+### 2. Build and Test
 
 Maven is used to compile the Java application, execute available tests, and package the application into a JAR file.
 
@@ -97,7 +114,7 @@ Maven is used to compile the Java application, execute available tests, and pack
 mvn clean package
 ```
 
-3. Static Code Analysis
+### 3. Static Code Analysis
 
 SonarQube is integrated with Jenkins to analyze the source code.
 
@@ -108,11 +125,11 @@ The analysis helps identify:
 - Potential vulnerabilities
 - Code quality issues
 
-4. Docker Image Creation
+### 4. Docker Image Creation
 
 After the build and analysis stages, Jenkins builds a Docker image using the application's Dockerfile.
 
-5. Docker Image Publishing
+### 5. Docker Image Publishing
 
 Jenkins authenticates with Docker Hub using configured Jenkins credentials and pushes the generated image to the registry.
 
@@ -122,19 +139,19 @@ Example image:
 adminprachi/spring-boot-app:19
 ```
 
-6. Kubernetes Manifest Update
+### 6. Kubernetes Manifest Update
 
 After publishing the Docker image, Jenkins updates the image tag in the Kubernetes deployment manifest.
 
 The updated manifest is committed and pushed to GitHub.
 
-7. GitOps Deployment
+### 7. GitOps Deployment
 
 Argo CD continuously monitors the configured GitHub repository.
 
 When it detects a change in the Kubernetes manifests, it synchronizes the desired configuration with the target Kubernetes cluster.
 
-8. Kubernetes Application Deployment
+### 8. Kubernetes Application Deployment
 
 Kubernetes deploys the updated application using the Deployment and Service resources.
 
@@ -142,7 +159,7 @@ The application is configured to run with two replicas.
 
 ---
 
-Repository Structure
+## Repository Structure
 
 ```text
 Jenkins-CICD-Gitops_Project/
@@ -173,7 +190,7 @@ Jenkins-CICD-Gitops_Project/
         └── service.yml
 ```
 
-Deployment Environment
+## Deployment Environment
 
 The project uses separate environments for CI/CD automation, code analysis, and Kubernetes deployment.
 
@@ -184,7 +201,7 @@ The project uses separate environments for CI/CD automation, code analysis, and 
 | AWS EC2 - 2 | K3s Kubernetes | Spring Boot application deployment |
 | AWS EC2 - 3 | K3s + Argo CD | GitOps continuous deployment |
 
-Infrastructure Flow
+### Infrastructure Flow
 
 - Jenkins runs on an AWS EC2 instance.
 - SonarQube runs inside a Docker container on an Ubuntu virtual machine.
@@ -194,7 +211,7 @@ Infrastructure Flow
 
 ---
 
-Prerequisites
+## Prerequisites
 
 Before starting the project, ensure you have the following tools installed:
 
@@ -217,9 +234,9 @@ You will also need:
 
 ---
 
-Getting Started
+## Getting Started
 
-#1. Clone the Repository
+### 1. Clone the Repository
 
 Clone the project to your local machine.
 
@@ -239,7 +256,7 @@ Navigate to the Spring Boot application:
 cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
 ```
 
-2. Run the Application Locally
+### 2. Run the Application Locally
 
 Verify Java and Maven installations:
 
@@ -318,13 +335,15 @@ To remove the container:
 docker rm spring-boot-app
 ```
 
-Jenkins CI Pipeline
+---
+
+## Jenkins CI Pipeline
 
 Jenkins is responsible for automating the Continuous Integration process.
 
 The pipeline is configured using a Jenkinsfile stored with the application source code.
 
-Jenkins Configuration
+### Jenkins Configuration
 
 Configure the following in Jenkins:
 
@@ -339,7 +358,7 @@ Configure the following in Jenkins:
 
 Jenkins credentials are used for secure authentication with external services.
 
-Pipeline Stages
+### Pipeline Stages
 
 The pipeline includes the following major stages:
 
@@ -351,7 +370,7 @@ The pipeline includes the following major stages:
 - Update Kubernetes Deployment Manifest
 - Git Commit and Push
 
-Jenkinsfile Location
+### Jenkinsfile Location
 
 ```text
 java-maven-sonar-argocd-helm-k8s/spring-boot-app/JenkinsFile
@@ -361,7 +380,7 @@ Once configured, execute the Jenkins pipeline to build the application and publi
 
 ---
 
-SonarQube Integration
+## SonarQube Integration
 
 SonarQube is integrated with Jenkins to perform static code analysis during the CI pipeline.
 
@@ -373,7 +392,7 @@ The analysis results can be viewed in the SonarQube dashboard.
 
 ---
 
-Docker Image Publishing
+## Docker Image Publishing
 
 After a successful build and code analysis, Jenkins creates a Docker image.
 
@@ -391,7 +410,7 @@ Docker Hub acts as the container image registry.
 
 ---
 
-Kubernetes Deployment
+## Kubernetes Deployment
 
 The application is deployed to a Kubernetes cluster running K3s.
 
@@ -400,7 +419,7 @@ The project contains two Kubernetes manifest files:
 - `deployment.yml` – Defines the application Deployment and container configuration.
 - `service.yml` – Exposes the application through a Kubernetes NodePort Service.
 
-Deployment Configuration
+### Deployment Configuration
 
 The Deployment is configured with two replicas.
 
@@ -411,7 +430,7 @@ spec:
   replicas: 2
 ```
 
-Apply Kubernetes Manifests Manually
+### Apply Kubernetes Manifests Manually
 
 For a manual deployment, connect to your target Kubernetes cluster and navigate to the manifests directory.
 
@@ -636,3 +655,7 @@ The CI/CD configuration, cloud deployment setup, integrations, and GitOps workfl
 GitHub: [prachiavhad](https://github.com/prachiavhad)
 
 LinkedIn: [Connect with me](https://www.linkedin.com/)
+
+---
+
+⭐ If you find this project useful, feel free to explore the repository and share your feedback!
