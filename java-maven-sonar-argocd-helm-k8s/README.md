@@ -1,31 +1,28 @@
 # Jenkins CI/CD Pipeline with SonarQube, Docker, Kubernetes & Argo CD
 
-An end-to-end **CI/CD and GitOps implementation** that automates the building, code analysis, containerization, and deployment of a Java Spring Boot application using Jenkins, SonarQube, Docker, Kubernetes, and Argo CD.
+An end-to-end **CI/CD and GitOps implementation** that automates the build, code analysis, containerization, and deployment of a Java Spring Boot application using Jenkins, Maven, SonarQube, Docker, Kubernetes (K3s), and Argo CD.
 
-This project demonstrates how DevOps tools work together to automate application delivery, improve code quality, and maintain consistent Kubernetes deployments through GitOps.
+This project demonstrates how Continuous Integration and GitOps-based Continuous Deployment work together to automate application delivery across separate infrastructure environments hosted on AWS EC2 and VMware Ubuntu.
 
 ---
 
 ## Table of Contents
 
 - [Project Overview](#project-overview)
-- [Architecture](#architecture)
+- [Project Architecture](#project-architecture)
+- [Infrastructure Overview](#infrastructure-overview)
 - [Technologies Used](#technologies-used)
 - [CI/CD Pipeline Workflow](#cicd-pipeline-workflow)
+- [GitOps Deployment Workflow](#gitops-deployment-workflow)
 - [Repository Structure](#repository-structure)
-- [Deployment Environment](#deployment-environment)
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
-  - [1. Clone the Repository](#1-clone-the-repository)
-  - [2. Run the Application Locally](#2-run-the-application-locally)
-  - [3. Build the Docker Image](#3-build-the-docker-image)
-  - [4. Run the Docker Container](#4-run-the-docker-container)
-- [Jenkins CI Pipeline](#jenkins-ci-pipeline)
+- [Jenkins Pipeline Configuration](#jenkins-pipeline-configuration)
 - [SonarQube Integration](#sonarqube-integration)
-- [Docker Image Publishing](#docker-image-publishing)
+- [Docker Image Management](#docker-image-management)
 - [Kubernetes Deployment](#kubernetes-deployment)
-- [Argo CD GitOps Deployment](#argo-cd-gitops-deployment)
-- [Screenshots](#screenshots)
+- [Argo CD Configuration](#argo-cd-configuration)
+- [Accessing the Application](#accessing-the-application)
 - [Key Implementation Highlights](#key-implementation-highlights)
 - [Troubleshooting](#troubleshooting)
 - [Learning Outcomes](#learning-outcomes)
@@ -35,127 +32,160 @@ This project demonstrates how DevOps tools work together to automate application
 
 ## Project Overview
 
-The main objective of this project is to implement an automated CI/CD pipeline for a Java Spring Boot application and deploy it to a Kubernetes cluster using GitOps principles.
+The objective of this project is to implement an automated CI/CD pipeline for a Java Spring Boot application and deploy it to Kubernetes using GitOps principles.
 
-Whenever a Jenkins pipeline is executed:
+The implementation separates Continuous Integration and Continuous Deployment responsibilities.
 
-1. Jenkins retrieves the application source code from GitHub.
-2. Maven compiles the application, runs available tests, and packages it.
-3. SonarQube performs static code analysis.
-4. Jenkins builds a Docker image.
-5. The Docker image is pushed to Docker Hub.
-6. Jenkins updates the image tag in the Kubernetes deployment manifest stored in GitHub.
-7. Argo CD monitors the GitHub repository and detects the manifest changes.
-8. Argo CD automatically synchronizes the desired configuration with the Kubernetes cluster.
-9. Kubernetes deploys the updated application.
+**Continuous Integration (CI)** is managed by Jenkins. It builds the Java application, performs code quality analysis using SonarQube, creates a Docker image, and pushes the image to Docker Hub. Jenkins then updates the Kubernetes deployment manifest in GitHub with the newly generated image tag.
 
-The workflow reduces manual deployment activities and demonstrates an automated approach to application delivery.
+**Continuous Deployment (CD)** is managed by Argo CD. It monitors the GitHub repository, detects changes in Kubernetes manifests, and automatically synchronizes the desired application configuration with the target Kubernetes cluster.
 
-## Architecture
+The application runs on a K3s Kubernetes cluster with two replicas and is exposed through a NodePort Service.
 
-The following diagram represents the complete CI/CD and GitOps workflow.
+### Project Objectives
 
-```mermaid
-flowchart TD
-    A["Developer"] --> B["GitHub Repository"]
-    B --> C["Jenkins Pipeline"]
-    C --> D["Maven Build & Test"]
-    D --> E["SonarQube Code Analysis"]
-    E --> F["Docker Build"]
-    F --> G["Docker Hub"]
-    G --> H["Update Kubernetes Manifest"]
-    H --> I["GitHub GitOps Repository"]
-    I --> J["Argo CD"]
-    J --> K["Kubernetes Cluster (K3s)"]
-    K --> L["Spring Boot Application"]
-```
+- Automate application building and testing using Jenkins and Maven.
+- Integrate SonarQube for static code analysis.
+- Containerize the application using Docker.
+- Publish versioned Docker images to Docker Hub.
+- Automate Kubernetes manifest updates through Jenkins.
+- Implement GitOps-based deployment using Argo CD.
+- Deploy and manage the application on Kubernetes.
 
-### Architecture Overview
+---
 
-- **GitHub:** Stores the application source code and Kubernetes manifests.
-- **Jenkins:** Automates the CI pipeline.
-- **Maven:** Builds and packages the Java application.
-- **SonarQube:** Performs static code analysis.
-- **Docker:** Packages the application into a container image.
-- **Docker Hub:** Stores and distributes Docker images.
-- **Argo CD:** Continuously monitors the Git repository and synchronizes Kubernetes resources.
-- **K3s:** Provides the lightweight Kubernetes environment for application deployment.
+## Project Architecture
+
+The following architecture represents the actual infrastructure and communication flow implemented in this project.
+
+### Complete CI/CD and GitOps Architecture
+
+<img width="2128" height="4354" alt="image" src="https://github.com/user-attachments/assets/1ea7d1d7-ab88-414a-ac40-37efbf440eef" />
+
+### Architecture Explanation
+
+The project uses separate environments for CI, code analysis, GitOps management, and application deployment.
+
+1. **GitHub:** Stores the Spring Boot application source code, Jenkinsfile, and Kubernetes deployment manifests.
+2. **Jenkins EC2:** Runs Jenkins, Maven, and Docker to automate the CI pipeline.
+3. **SonarQube VM:** Runs SonarQube Community Edition inside a Docker container on VMware Ubuntu.
+4. **Docker Hub:** Stores the versioned application Docker images.
+5. **Argo CD EC2:** Runs K3s and Argo CD to monitor GitHub and manage GitOps synchronization.
+6. **Target Kubernetes EC2:** Runs a separate K3s cluster hosting the Spring Boot application.
+7. **NodePort Service:** Exposes the deployed application externally.
+
+### Network Communication
+
+- Jenkins connects to SonarQube through a reverse SSH tunnel.
+- Jenkins publishes Docker images to Docker Hub.
+- Jenkins pushes updated Kubernetes manifests to GitHub.
+- Argo CD monitors the GitHub repository.
+- Argo CD communicates with the target K3s Kubernetes API server over TCP port 6443.
+- Kubernetes pulls the required Docker image from Docker Hub.
+- The application is exposed through NodePort 31899.
+
+---
+
+## Infrastructure Overview
+
+| Infrastructure | Environment | Responsibilities |
+|---|---|---|
+| CI Server | AWS EC2 | Jenkins, Maven, Docker |
+| Code Analysis Server | VMware Ubuntu VM | SonarQube Community Edition |
+| GitOps Server | AWS EC2 + K3s | Argo CD |
+| Target Server | AWS EC2 + K3s | Spring Boot application |
+| Container Registry | Docker Hub | Docker image storage |
+| Source and Configuration | GitHub | Application code and Kubernetes manifests |
+
+The Argo CD server and target Kubernetes cluster run on separate EC2 instances and separate K3s environments.
+
+---
 
 ## Technologies Used
 
-| Category | Technology |
+| Category | Technologies |
 |---|---|
 | Programming Language | Java |
-| Framework | Spring Boot |
-| Version Control | Git, GitHub |
-| CI/CD Automation | Jenkins |
-| Build Tool | Apache Maven |
+| Application Framework | Spring Boot |
+| Build Automation | Apache Maven |
+| CI/CD | Jenkins |
 | Code Quality | SonarQube |
 | Containerization | Docker |
 | Container Registry | Docker Hub |
 | Container Orchestration | Kubernetes (K3s) |
 | GitOps | Argo CD |
+| Version Control | Git, GitHub |
 | Cloud Platform | AWS EC2 |
+| Virtualization | VMware |
 | Operating System | Ubuntu Linux |
+
+---
 
 ## CI/CD Pipeline Workflow
 
-### 1. Source Code Management
+The Jenkins pipeline automates the Continuous Integration process.
 
-The Java Spring Boot application is maintained in GitHub.
+<img width="1324" height="3320" alt="image" src="https://github.com/user-attachments/assets/708f8b43-68d2-444a-aeed-f10bae772c66" />
 
-Jenkins retrieves the source code from the configured repository during pipeline execution.
 
-### 2. Build and Test
+### Pipeline Stages
 
-Maven is used to compile the Java application, execute available tests, and package the application into a JAR file.
+**1. Git Checkout**
+
+Jenkins retrieves the application source code from GitHub.
+
+**2. Maven Build**
+
+Maven compiles the Java application and packages it into a JAR file.
 
 ```bash
 mvn clean package
 ```
 
-### 3. Static Code Analysis
+**3. SonarQube Analysis**
 
-SonarQube is integrated with Jenkins to analyze the source code.
+Jenkins triggers static code analysis using SonarQube to identify potential bugs, code smells, and code quality issues.
 
-The analysis helps identify:
+**4. Docker Image Build**
 
-- Bugs
-- Code smells
-- Potential vulnerabilities
-- Code quality issues
+Jenkins builds a Docker image using the application's Dockerfile.
 
-### 4. Docker Image Creation
+**5. Docker Hub Push**
 
-After the build and analysis stages, Jenkins builds a Docker image using the application's Dockerfile.
+The generated image is pushed to Docker Hub using Jenkins credentials.
 
-### 5. Docker Image Publishing
-
-Jenkins authenticates with Docker Hub using configured Jenkins credentials and pushes the generated image to the registry.
-
-Example image:
+Example:
 
 ```text
 adminprachi/spring-boot-app:19
 ```
 
-### 6. Kubernetes Manifest Update
+**6. Kubernetes Manifest Update**
 
-After publishing the Docker image, Jenkins updates the image tag in the Kubernetes deployment manifest.
+Jenkins updates the Docker image tag in the Kubernetes deployment manifest.
 
-The updated manifest is committed and pushed to GitHub.
+**7. Git Commit and Push**
 
-### 7. GitOps Deployment
+The modified deployment manifest is committed and pushed to GitHub.
 
-Argo CD continuously monitors the configured GitHub repository.
+---
 
-When it detects a change in the Kubernetes manifests, it synchronizes the desired configuration with the target Kubernetes cluster.
+## GitOps Deployment Workflow
 
-### 8. Kubernetes Application Deployment
+Argo CD manages the Continuous Deployment process using GitOps principles.
 
-Kubernetes deploys the updated application using the Deployment and Service resources.
+### GitOps Implementation
 
-The application is configured to run with two replicas.
+- Argo CD is configured to monitor the independent GitHub repository.
+- The target branch is `main`.
+- The application manifest path is `java-maven-sonar-argocd-helm-k8s/spring-boot-app-manifests`.
+- Automated synchronization is enabled.
+- Self-healing is enabled.
+- Argo CD applies the desired configuration to the target K3s cluster.
+
+Jenkins is responsible for updating the Git repository. Argo CD is responsible for synchronizing those changes with Kubernetes.
+
+This keeps GitHub as the source of truth for the Kubernetes deployment configuration.
 
 ---
 
@@ -190,47 +220,31 @@ Jenkins-CICD-Gitops_Project/
         └── service.yml
 ```
 
-## Deployment Environment
-
-The project uses separate environments for CI/CD automation, code analysis, and Kubernetes deployment.
-
-| Environment | Configuration | Purpose |
-|---|---|---|
-| AWS EC2 - 1 | Ubuntu Linux | Jenkins, Maven and Docker |
-| Ubuntu VM | Docker | SonarQube Community Edition |
-| AWS EC2 - 2 | K3s Kubernetes | Spring Boot application deployment |
-| AWS EC2 - 3 | K3s + Argo CD | GitOps continuous deployment |
-
-### Infrastructure Flow
-
-- Jenkins runs on an AWS EC2 instance.
-- SonarQube runs inside a Docker container on an Ubuntu virtual machine.
-- Argo CD runs on a separate K3s cluster.
-- The target K3s cluster hosts the Spring Boot application.
-- Argo CD connects to the target Kubernetes cluster and manages application deployments.
-
 ---
 
 ## Prerequisites
 
-Before starting the project, ensure you have the following tools installed:
+To reproduce the project, the following tools and services are required:
+
+### Software Requirements
 
 - Java JDK
 - Apache Maven
 - Git
 - Docker
-- kubectl
-- A Kubernetes cluster (K3s or another supported distribution)
 - Jenkins
 - SonarQube
+- Kubernetes (K3s)
 - Argo CD
+- kubectl
 
-You will also need:
+### Cloud and Repository Requirements
 
-- A GitHub account and repository.
-- A Docker Hub account.
-- An AWS account if you want to reproduce the cloud deployment.
-- Appropriate permissions and network connectivity between the services.
+- AWS account with EC2 access.
+- GitHub account and repository.
+- Docker Hub account.
+- Ubuntu environment or VMware virtual machine.
+- Required network connectivity between Jenkins, SonarQube, Argo CD, and the target Kubernetes cluster.
 
 ---
 
@@ -238,13 +252,11 @@ You will also need:
 
 ### 1. Clone the Repository
 
-Clone the project to your local machine.
-
 ```bash
 git clone https://github.com/prachiavhad/Jenkins-CICD-Gitops_project.git
 ```
 
-Navigate to the project directory:
+Navigate to the project:
 
 ```bash
 cd Jenkins-CICD-Gitops_project
@@ -256,65 +268,25 @@ Navigate to the Spring Boot application:
 cd java-maven-sonar-argocd-helm-k8s/spring-boot-app
 ```
 
-### 2. Run the Application Locally
-
-Verify Java and Maven installations:
+### 2. Verify Java and Maven
 
 ```bash
 java -version
 mvn -version
 ```
 
-Build the application:
+### 3. Build the Spring Boot Application
 
 ```bash
 mvn clean package
 ```
 
-After a successful build, Maven generates the application JAR file inside the `target` directory.
+The generated JAR file will be available inside the Maven `target` directory.
 
-Run the application:
+### 4. Run the Application Locally
 
 ```bash
 java -jar target/*.jar
-```
-
-By default, the Spring Boot application can be accessed at:
-
-```text
-http://localhost:8080
-```
-
-Keep the terminal running while testing the application.
-
-### 3. Build the Docker Image
-
-Navigate to the Spring Boot application directory containing the Dockerfile.
-
-Build the Docker image:
-
-```bash
-docker build -t adminprachi/spring-boot-app:latest .
-```
-
-Verify the image:
-
-```bash
-docker images
-```
-
-### 4. Run the Docker Container
-
-Run the application inside a Docker container:
-
-```bash
-docker run -d -p 8080:8080 --name spring-boot-app adminprachi/spring-boot-app:latest
-```
-
-Verify the running container:
-
-```bash
-docker ps
 ```
 
 Access the application:
@@ -323,52 +295,26 @@ Access the application:
 http://localhost:8080
 ```
 
-To stop the container:
-
-```bash
-docker stop spring-boot-app
-```
-
-To remove the container:
-
-```bash
-docker rm spring-boot-app
-```
+Keep the terminal running while testing the application.
 
 ---
 
-## Jenkins CI Pipeline
+## Jenkins Pipeline Configuration
 
-Jenkins is responsible for automating the Continuous Integration process.
+Jenkins is hosted on an AWS EC2 instance and manages the CI pipeline.
 
-The pipeline is configured using a Jenkinsfile stored with the application source code.
+### Jenkins Configuration Steps
 
-### Jenkins Configuration
-
-Configure the following in Jenkins:
-
-1. Install the required Jenkins plugins.
-2. Configure JDK and Maven.
-3. Configure Docker access for Jenkins.
-4. Configure the GitHub repository.
-5. Configure SonarQube integration.
-6. Add the required credentials in Jenkins.
-7. Create a Pipeline job using Pipeline from SCM.
-8. Configure the Git repository URL and Jenkinsfile path.
-
-Jenkins credentials are used for secure authentication with external services.
-
-### Pipeline Stages
-
-The pipeline includes the following major stages:
-
-- Git Checkout
-- Maven Build
-- SonarQube Analysis
-- Docker Build
-- Docker Hub Push
-- Update Kubernetes Deployment Manifest
-- Git Commit and Push
+1. Install Jenkins on the CI EC2 instance.
+2. Configure Java and Maven.
+3. Install and configure Docker.
+4. Ensure the Jenkins user has permission to execute Docker commands.
+5. Install the required Jenkins plugins.
+6. Configure the GitHub repository.
+7. Configure the SonarQube server connection.
+8. Add the required credentials in Jenkins.
+9. Create a Pipeline job using Pipeline from SCM.
+10. Configure the repository URL, branch, and Jenkinsfile path.
 
 ### Jenkinsfile Location
 
@@ -376,52 +322,125 @@ The pipeline includes the following major stages:
 java-maven-sonar-argocd-helm-k8s/spring-boot-app/JenkinsFile
 ```
 
-Once configured, execute the Jenkins pipeline to build the application and publish the Docker image.
+### Jenkins Credentials
+
+The pipeline uses Jenkins-managed credentials for external integrations.
+
+Examples of credentials configured:
+
+- SonarQube authentication token.
+- Docker Hub username and access token.
+- GitHub authentication token.
+
+Do not store passwords, tokens, or private keys directly in the Jenkinsfile or GitHub repository.
 
 ---
 
 ## SonarQube Integration
 
-SonarQube is integrated with Jenkins to perform static code analysis during the CI pipeline.
+SonarQube Community Edition runs inside a Docker container on a separate VMware Ubuntu virtual machine.
 
-The SonarQube server runs in a Docker container on an Ubuntu virtual machine.
+Jenkins connects to the SonarQube instance using a reverse SSH tunnel.
 
-Jenkins connects to SonarQube using the configured server URL and authentication credentials.
+### SonarQube Container
 
-The analysis results can be viewed in the SonarQube dashboard.
+The SonarQube service runs on port `9000` inside the Ubuntu VM.
+
+Check its status:
+
+```bash
+curl http://localhost:9000/api/system/status
+```
+
+### SSH Tunnel
+
+The reverse SSH tunnel forwards Jenkins EC2's local port `19000` to SonarQube's port `9000` on the VMware machine.
+
+Example:
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes \
+-R 19000:127.0.0.1:9000 \
+ubuntu@<JENKINS-EC2-PUBLIC-IP>
+```
+
+The tunnel must remain active while Jenkins performs SonarQube analysis.
+
+Jenkins accesses SonarQube using:
+
+```text
+http://localhost:19000
+```
+
+This allows the Jenkins server to communicate with the SonarQube instance running in the separate virtual machine.
 
 ---
 
-## Docker Image Publishing
+## Docker Image Management
 
-After a successful build and code analysis, Jenkins creates a Docker image.
+Jenkins builds and publishes the application image to Docker Hub.
 
-The image is pushed to Docker Hub.
-
-Example:
+### Example Docker Image
 
 ```text
 adminprachi/spring-boot-app:19
 ```
 
-The image tag is used in the Kubernetes deployment manifest to identify the application version to deploy.
+### Build Image Manually
 
-Docker Hub acts as the container image registry.
+From the Spring Boot application directory:
+
+```bash
+docker build -t adminprachi/spring-boot-app:latest .
+```
+
+### Verify Image
+
+```bash
+docker images
+```
+
+### Run Container Locally
+
+```bash
+docker run -d \
+-p 8080:8080 \
+--name spring-boot-app \
+adminprachi/spring-boot-app:latest
+```
+
+Access:
+
+```text
+http://localhost:8080
+```
+
+The Jenkins pipeline automates image creation and publishing during normal pipeline execution.
 
 ---
 
 ## Kubernetes Deployment
 
-The application is deployed to a Kubernetes cluster running K3s.
+The application is deployed on a K3s Kubernetes cluster running on a separate AWS EC2 instance.
 
-The project contains two Kubernetes manifest files:
+### Kubernetes Resources
 
-- `deployment.yml` – Defines the application Deployment and container configuration.
-- `service.yml` – Exposes the application through a Kubernetes NodePort Service.
+The project uses:
 
-### Deployment Configuration
+- Deployment
+- Service
 
-The Deployment is configured with two replicas.
+The Deployment maintains two application replicas.
+
+### Deployment Manifest
+
+File:
+
+```text
+spring-boot-app-manifests/deployment.yml
+```
+
+The Deployment defines the container image and replica configuration.
 
 Example:
 
@@ -430,20 +449,34 @@ spec:
   replicas: 2
 ```
 
-### Apply Kubernetes Manifests Manually
+### Service Manifest
 
-For a manual deployment, connect to your target Kubernetes cluster and navigate to the manifests directory.
+File:
 
-Apply the Deployment:
-
-```bash
-sudo k3s kubectl apply -f deployment.yml
+```text
+spring-boot-app-manifests/service.yml
 ```
 
-Apply the Service:
+The Service exposes the application using NodePort.
+
+The current NodePort is:
+
+```text
+31899
+```
+
+### Verify Kubernetes Resources
+
+Check the Kubernetes nodes:
 
 ```bash
-sudo k3s kubectl apply -f service.yml
+sudo k3s kubectl get nodes
+```
+
+Check the application pods:
+
+```bash
+sudo k3s kubectl get pods
 ```
 
 Check the Deployment:
@@ -452,43 +485,38 @@ Check the Deployment:
 sudo k3s kubectl get deployments
 ```
 
-Check the Pods:
-
-```bash
-sudo k3s kubectl get pods
-```
-
-Check the Services:
+Check the Service:
 
 ```bash
 sudo k3s kubectl get svc
 ```
 
-Check the deployed container image:
+Check the container images:
 
 ```bash
-sudo k3s kubectl get pods -o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image,STATUS:.status.phase
+sudo k3s kubectl get pods \
+-o custom-columns=NAME:.metadata.name,IMAGE:.spec.containers[0].image,STATUS:.status.phase
 ```
 
-### Access the Application
-
-The Kubernetes Service uses NodePort `31899` in the current deployment.
-
-Access the application using:
+### Expected Deployment
 
 ```text
-http://<EC2-PUBLIC-IP>:31899
+NAME                               READY   STATUS
+spring-boot-app-xxxxxxxxxx-xxxxx   1/1     Running
+spring-boot-app-xxxxxxxxxx-xxxxx   1/1     Running
 ```
 
-Ensure that the EC2 Security Group allows inbound TCP traffic on the configured NodePort from your permitted client IP.
+The actual pod names will differ.
 
 ---
 
-## Argo CD GitOps Deployment
+## Argo CD Configuration
 
-Argo CD manages the Continuous Deployment process using GitOps principles.
+Argo CD runs on a separate AWS EC2 instance inside its own K3s cluster.
 
-The Argo CD application is configured with:
+It monitors the GitHub repository and manages deployment synchronization with the target K3s cluster.
+
+### Argo CD Application Configuration
 
 | Configuration | Value |
 |---|---|
@@ -500,27 +528,11 @@ The Argo CD application is configured with:
 | Sync Policy | Automated |
 | Self Heal | Enabled |
 
-### GitOps Workflow
-
-1. Jenkins builds and pushes a new Docker image.
-2. Jenkins updates the image tag in `deployment.yml`.
-3. Jenkins commits and pushes the updated manifest to GitHub.
-4. Argo CD detects the Git repository change.
-5. Argo CD synchronizes the Kubernetes manifests.
-6. Kubernetes updates the application deployment.
-7. The new application version becomes available.
-
 ### Verify Argo CD Application
-
-Connect to the Argo CD server and log in using your configured CLI access.
-
-Check the application:
 
 ```bash
 argocd app get spring-boot-app
 ```
-
-Check synchronization and health status.
 
 Expected status:
 
@@ -529,33 +541,39 @@ Sync Status: Synced
 Health Status: Healthy
 ```
 
-### Verify Kubernetes Deployment
+Argo CD automatically detects changes in GitHub and applies the updated manifests to the target Kubernetes cluster.
 
-On the target K3s cluster:
+---
 
-```bash
-sudo k3s kubectl get pods
-```
+## Accessing the Application
 
-Expected result:
+The Spring Boot application is exposed through the Kubernetes NodePort Service.
+
+### Application URL
 
 ```text
-NAME                               READY   STATUS
-spring-boot-app-xxxxxxxxxx-xxxxx   1/1     Running
-spring-boot-app-xxxxxxxxxx-xxxxx   1/1     Running
+http://<TARGET-EC2-PUBLIC-IP>:31899
 ```
 
-The exact pod names will differ.
+Replace `<TARGET-EC2-PUBLIC-IP>` with the current public IPv4 address of the target Kubernetes EC2 instance.
+
+### Network Configuration
+
+Ensure the target EC2 Security Group allows inbound TCP traffic on port `31899` from your permitted client IP.
+
+The Kubernetes API communication between Argo CD and the target cluster uses port `6443`.
+
+The SSH access rules should remain restricted to trusted IP addresses.
 
 ---
 
 ## Screenshots
 
-The following screenshots demonstrate the implementation and deployment workflow.
+Screenshots of the actual implementation will be added to document the pipeline and deployment process.
 
-### 1. CI/CD Architecture
+### 1. Project Architecture
 
-![CI/CD Architecture](screenshots/01-architecture.png)
+![CI/CD and GitOps Architecture](screenshots/01-architecture.png)
 
 ### 2. Jenkins Pipeline
 
@@ -569,17 +587,17 @@ The following screenshots demonstrate the implementation and deployment workflow
 
 ![SonarQube Dashboard](screenshots/04-sonarqube.png)
 
-### 5. Docker Hub Image
+### 5. Docker Hub Repository
 
 ![Docker Hub Image](screenshots/05-dockerhub.png)
 
-### 6. GitHub Deployment Manifest
+### 6. GitHub Kubernetes Manifest
 
 ![GitHub Deployment Manifest](screenshots/06-github-manifest.png)
 
 ### 7. Argo CD Application Status
 
-![Argo CD Application](screenshots/07-argocd.png)
+![Argo CD Synced and Healthy](screenshots/07-argocd.png)
 
 ### 8. Kubernetes Running Pods
 
@@ -593,69 +611,76 @@ The following screenshots demonstrate the implementation and deployment workflow
 
 ## Key Implementation Highlights
 
-- Automated CI/CD pipeline using Jenkins.
-- Maven-based Java application build and packaging.
-- SonarQube integration for static code analysis.
-- Automated Docker image creation and publishing.
-- Secure credential management using Jenkins credentials.
-- Automated Kubernetes manifest updates through Jenkins.
-- GitOps-based continuous deployment using Argo CD.
-- Kubernetes deployment using K3s.
-- Application deployment with two replicas.
-- Separate environments for CI, code analysis, and Kubernetes deployment.
-- Automated synchronization between GitHub and Kubernetes through Argo CD.
+- Implemented an end-to-end CI/CD pipeline using Jenkins.
+- Automated Java application builds and packaging using Maven.
+- Integrated SonarQube for static code analysis.
+- Automated Docker image creation and publishing to Docker Hub.
+- Used Jenkins credentials for secure authentication.
+- Automated Kubernetes manifest image-tag updates.
+- Implemented GitOps-based deployment using Argo CD.
+- Configured automated synchronization and self-healing.
+- Deployed the application on a separate K3s Kubernetes cluster.
+- Configured two application replicas.
+- Exposed the application through a NodePort Service.
+- Used separate infrastructure environments for CI, code analysis, GitOps, and application deployment.
 
 ---
 
 ## Troubleshooting
 
-Some common issues encountered while implementing the project:
+| Issue | Possible Cause | Solution |
+|---|---|---|
+| Jenkins build failure | Maven or pipeline configuration issue | Check Jenkins console logs and Maven configuration. |
+| SonarQube connection failure | SSH tunnel unavailable | Verify the reverse SSH tunnel and SonarQube status. |
+| Docker permission denied | Jenkins user lacks Docker permissions | Verify Docker group permissions. |
+| Docker image pull failure | Incorrect image name or tag | Verify the image in Docker Hub and deployment manifest. |
+| Kubernetes ImagePullBackOff | Invalid or unavailable container image | Check the image reference and registry access. |
+| Argo CD OutOfSync | Git and cluster configurations differ | Refresh the application and inspect synchronization status. |
+| Kubernetes pods not running | Application or deployment issue | Inspect pod details and logs. |
+| Application not accessible | NodePort or security group configuration | Verify the Service, public IP, and inbound rules. |
 
-| Issue | Possible Solution |
-|---|---|
-| Jenkins build failure | Check Maven configuration, Jenkins logs, and dependencies. |
-| SonarQube connection failure | Verify SonarQube availability and Jenkins connectivity. |
-| Docker permission denied | Verify Docker permissions for the Jenkins user. |
-| Docker image pull failure | Check the image name, tag, and registry access. |
-| Kubernetes Pod ImagePullBackOff | Verify the image reference in `deployment.yml`. |
-| Argo CD OutOfSync | Refresh the application and inspect the Git manifest changes. |
-| Application not accessible | Verify NodePort, Service, EC2 Security Group, and public IP. |
+Useful Kubernetes troubleshooting commands:
+
+```bash
+sudo k3s kubectl describe pod <POD-NAME>
+```
+
+```bash
+sudo k3s kubectl logs <POD-NAME>
+```
+
+```bash
+sudo k3s kubectl get events --sort-by=.metadata.creationTimestamp
+```
 
 ---
 
 ## Learning Outcomes
 
-Through this hands-on project, I gained practical experience with:
+Through this hands-on project, I gained practical experience in:
 
-- Building automated CI/CD pipelines using Jenkins.
-- Managing Java application builds using Maven.
-- Integrating SonarQube for code quality analysis.
+- Designing and implementing CI/CD pipelines using Jenkins.
+- Building Java applications using Maven.
+- Integrating SonarQube for static code analysis.
 - Containerizing applications using Docker.
-- Publishing Docker images to Docker Hub.
-- Deploying applications on Kubernetes.
-- Managing Kubernetes resources using YAML manifests.
+- Publishing versioned images to Docker Hub.
+- Managing Kubernetes Deployments and Services.
 - Implementing GitOps workflows using Argo CD.
 - Integrating GitHub with Jenkins and Argo CD.
-- Troubleshooting cloud infrastructure, networking, and deployment issues on AWS EC2.
-
----
+- Managing separate cloud and virtualized infrastructure environments.
+- Configuring SSH tunnels and network connectivity.
+- Troubleshooting CI/CD, container, Kubernetes, and deployment issues.
 
 ## Acknowledgment
 
 The Spring Boot application and initial project structure were adapted from the **Jenkins Zero to Hero** learning material by [Abhishek Veeramalla](https://github.com/iam-veeramalla).
 
-The CI/CD configuration, cloud deployment setup, integrations, and GitOps workflow were implemented and customized as part of this hands-on project.
-
----
+The CI/CD configuration, infrastructure setup, SonarQube integration, Docker automation, Kubernetes deployment, and GitOps workflow were implemented and customized as part of this hands-on project.
 
 ## Author
 
 **Prachi Avhad**
 
-GitHub: [prachiavhad](https://github.com/prachiavhad)
-
-LinkedIn: [Connect with me](https://www.linkedin.com/)
-
----
-
-⭐ If you find this project useful, feel free to explore the repository and share your feedback!
+- GitHub: [prachiavhad](https://github.com/prachiavhad)
+- LinkedIn: [Connect on LinkedIn](https://www.linkedin.com/)
+!
