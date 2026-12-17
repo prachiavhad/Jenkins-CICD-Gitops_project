@@ -77,7 +77,7 @@ Learning Outcomes
 
 This project provided hands-on experience with CI/CD automation, Docker image management, Jenkins pipeline configuration, SonarQube integration, Kubernetes deployments, and GitOps practices using Argo CD.
 
-## Acknowledgment
+Acknowledgment
 
 The Spring Boot application and initial project structure were adapted from the Jenkins Zero to Hero learning material by Abhishek Veeramalla. The CI/CD configuration, cloud deployment setup, integrations, and GitOps workflow were implemented and customized as part of this hands-on project.
 
