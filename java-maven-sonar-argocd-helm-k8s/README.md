@@ -636,4 +636,3 @@ The Spring Boot application and initial project structure were adapted from the 
 The CI/CD configuration, infrastructure setup, SonarQube integration, Docker automation, Kubernetes deployment, and GitOps workflow were implemented and customized as part of this hands-on project.
 
 Prachi Avhad
-!
